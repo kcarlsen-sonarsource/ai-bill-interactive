@@ -280,7 +280,7 @@
       transition: max-height 0.6s ease, opacity 0.5s ease 0.1s;
     }
     .reveal-area.shown {
-      max-height: 600px;
+      max-height: 800px;
       opacity: 1;
     }
     .reveal-feedback {
@@ -316,7 +316,7 @@
       transition: left 0.8s ease;
     }
     .range-bar-marker-label {
-      position: absolute; top: 50%; left: 8px;
+      position: absolute; top: 50%; right: 8px;
       transform: translateY(-50%);
       font-family: var(--font-mono); font-size: 10px; font-weight: 600;
       color: var(--sonar-red); white-space: nowrap;
@@ -639,16 +639,16 @@
     <div class="hero-tag">Research</div>
     <h1>Your AI bill is a code quality problem</h1>
     <p class="hero-sub">
-      A controlled study looked at the code side of AI agent costs and found that structural quality changes what agents cost to run.
+      A controlled study looked at the code side of AI agent costs and found that structural quality affects what agents cost to run.
     </p>
   </div>
 </header>
 
-<!-- ========== SECTION 1: The bill nobody budgeted for ========== -->
+<!-- ========== SECTION 1: Why are AI coding agent bills so high? ========== -->
 <div class="container">
   <section class="section fade-in" id="the-bill">
     <div class="section-label">Part 1</div>
-    <h2>The bill nobody budgeted for</h2>
+    <h2>Why are AI coding agent bills so high?</h2>
     <p>
       AI coding agent bills climbed fast. What individual developers spend monthly on agentic tools has surprised nearly everyone who's tracked it.
     </p>
@@ -659,13 +659,13 @@
     <div class="widget-question">What do you think developers typically spend per month on AI coding tools?</div>
 
     <div class="slider-container">
-      <div class="slider-value-display" id="bill-display">$1,000</div>
+      <div class="slider-value-display" id="bill-display">$250</div>
       <div class="slider-track">
-        <input type="range" id="bill-slider" min="0" max="3000" step="50" value="1000" aria-label="Monthly AI coding tool spend guess" />
+        <input type="range" id="bill-slider" min="0" max="1000" step="25" value="250" aria-label="Monthly AI coding tool spend guess" />
       </div>
       <div class="slider-labels">
         <span>$0</span>
-        <span>$3,000</span>
+        <span>$1,000</span>
       </div>
     </div>
 
@@ -680,20 +680,20 @@
           <div class="range-bar-marker" id="bill-marker" style="left: 0%;">
             <div class="range-bar-marker-label">$1,600 — one developer's monthly bill</div>
           </div>
-          <div class="range-bar-label-actual" id="bill-range-label" style="left: 10%; transform: translateX(0);">$500–$2,000</div>
+          <div class="range-bar-label-actual" id="bill-range-label" style="left: 0%; transform: translateX(0);">$200–$600</div>
         </div>
         <div class="range-bar-labels" style="margin-top: 28px;">
           <span>$0</span>
-          <span>$3,000</span>
+          <span>$2,000</span>
         </div>
       </div>
 
       <p style="font-size: 15px; color: var(--text-secondary); text-align: center; margin-top: 20px;">
-        At enterprise scale, Uber exhausted the AI tools portion of its $3.4B R&D budget in four months after rolling out Claude Code to ~5,000 engineers. Microsoft reportedly began cancelling licenses when per-engineer costs hit the same range. When GitHub Copilot switched to token-based billing, one developer projected costs jumping from $29 to $750/month.
+        Across 400+ engineering organizations, DX's longitudinal research found that teams mixing inline completion and agentic tools spend $200 to $600 per engineer per month. At the heavy end, Uber's CTO said individual engineers were spending $500 to $2,000 per month on tokens after rolling out Claude Code to ~5,000 engineers, exhausting the AI portion of its $3.4B R&D budget in four months. Microsoft began cancelling Claude Code licenses in May, driven partly by cost and partly by a push to consolidate on GitHub Copilot CLI. When Copilot switched to token-based billing on June 1, developers projected heavy agentic usage would push individual costs from $29 to $750/month.
       </p>
 
       <div class="reveal-citation">
-        Industry reports, 2026
+        <a href="https://getdx.com/blog/ai-coding-assistant-pricing/" target="_blank">DX (2026)</a>, industry reports
       </div>
 
       <div style="text-align: center; margin-top: 12px;">
@@ -760,7 +760,7 @@
         AI moved "from emerging concern to everyday FinOps scope in just two years."
       </p>
       <div class="reveal-citation">
-        <a href="https://www.finops.org/" target="_blank">FinOps Foundation, 2026</a>
+        <a href="https://data.finops.org/" target="_blank">FinOps Foundation, 2026</a>
       </div>
 
       <div style="text-align: center; margin-top: 12px;">
@@ -868,7 +868,7 @@
       A comment-volume ablation tested the obvious alternative explanation. After equalizing comments between clean and messy variants, the clean side's advantage either held or grew. The structural quality, not the documentation, drove the difference.
     </p>
     <p class="caveat">
-      The study is Sonar's own, conducted on one model in one harness, across six repository pairs. Per-task variance was wide, with individual deltas ranging from &minus;47% to +44% on input tokens. The directional finding holds across the dataset, but specific percentages will shift with further research.
+      The study is Sonar's own, conducted on one model in one harness, across six repository pairs. Per-task variance was wide, with individual deltas ranging from &minus;47% to +44% on input tokens. The directional finding holds across the dataset, but specific percentages may shift with further research.
     </p>
   </section>
 
@@ -954,7 +954,7 @@
 
   <section class="section fade-in">
     <p>
-      Clean module boundaries explain why the multi-module track carried the strongest signal. When interfaces are clear and dependencies don't circle back on themselves, agents can cross a boundary and keep going rather than looping back to verify. And when refactoring time is limited, the comment-volume ablation suggests spending it on structure rather than documentation.
+      Clean module boundaries explain why the multi-module track carried the strongest signal. When interfaces are clear and dependencies don't circle back on themselves, agents can cross a boundary and keep going rather than looping back to verify. When refactoring time is limited, the comment-volume ablation suggests spending it on structure rather than documentation.
     </p>
   </section>
 
@@ -965,7 +965,7 @@
     <div class="section-label">Part 4</div>
     <h2>The compounding question</h2>
     <p>
-      Seven percent per task is modest on its own. But agents run hundreds or thousands of times on the same codebase. Whether those savings accumulate is the question that matters.
+      Seven percent per task may seem modest on its own. But agents run hundreds or thousands of times on the same codebase. Whether those savings accumulate is the question that matters.
     </p>
     <p>
       SlopCodeBench (Orlanski et al., 2026) tracked what happens when agents extend their own prior work: agent-generated code drifted toward more verbose, less structured output, ending 2.3 times more verbose than human-maintained baselines, with structural erosion rising in 77% of trajectories.
@@ -1086,7 +1086,7 @@
         <div class="reading-desc">Sonar's blog post on the key findings</div>
       </li>
       <li>
-        <a href="https://arxiv.org/abs/2603.24755" target="_blank">SlopCodeBench</a>
+        <a href="https://www.scbench.ai/" target="_blank">SlopCodeBench</a>
         <div class="reading-desc">The benchmark on agent code quality degradation over time</div>
       </li>
     </ul>
@@ -1174,12 +1174,12 @@ function lockBill() {
   billSlider.disabled = true;
   billDisplay.style.color = 'var(--text-dim)';
 
-  if (guess < 500) {
-    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. The typical range is <strong class="actual-indicator">$500–$2,000/month</strong>. One developer reported a $1,600 monthly Claude Code bill; outliers have burned through several thousand in days.';
-  } else if (guess >= 500 && guess <= 2000) {
-    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. That\'s right in the <strong class="actual-indicator">$500–$2,000/month</strong> range most developers report. Outliers burn through several thousand in days.';
+  if (guess < 200) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. DX\'s research across 400+ organizations found teams typically spend <strong class="actual-indicator">$200–$600/engineer/month</strong>. Heavy agentic users like at Uber report $500–$2,000, with one developer\'s Claude Code bill hitting $1,600.';
+  } else if (guess <= 600) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. That\'s right in the <strong class="actual-indicator">$200–$600/engineer/month</strong> range DX found across 400+ organizations. Heavy agentic users report $500–$2,000, with one developer hitting $1,600.';
   } else {
-    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. The typical range is <strong class="actual-indicator">$500–$2,000/month</strong>, though outliers do burn through several thousand in days.';
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. The typical range is <strong class="actual-indicator">$200–$600/engineer/month</strong> (DX, 400+ orgs), though heavy agentic users like at Uber report exactly the range you guessed — $500–$2,000.';
   }
 
   // Animate the range bar
@@ -1189,10 +1189,10 @@ function lockBill() {
       const fill = document.getElementById('bill-range-fill');
       const marker = document.getElementById('bill-marker');
       const label = document.getElementById('bill-range-label');
-      fill.style.left = '17%';
-      fill.style.width = '50%';
-      marker.style.left = '53%';
-      label.style.left = '33%';
+      fill.style.left = '10%';
+      fill.style.width = '20%';
+      marker.style.left = '80%';
+      label.style.left = '15%';
     }, 100);
   }, 200);
 }
@@ -1326,8 +1326,8 @@ updateTrajectory();
 function resetWidget(name) {
   if (name === 'bill') {
     billSlider.disabled = false;
-    billSlider.value = 1000;
-    billDisplay.textContent = '$1,000';
+    billSlider.value = 250;
+    billDisplay.textContent = '$250';
     billDisplay.style.color = 'var(--accent)';
     document.getElementById('bill-lock').disabled = false;
     document.getElementById('bill-lock').textContent = 'Lock in my guess';
@@ -1336,7 +1336,7 @@ function resetWidget(name) {
     document.getElementById('bill-range-fill').style.left = '0%';
     document.getElementById('bill-range-fill').style.width = '0%';
     document.getElementById('bill-marker').style.left = '0%';
-    document.getElementById('bill-range-label').style.left = '10%';
+    document.getElementById('bill-range-label').style.left = '0%';
   }
   if (name === 'finops') {
     finopsSlider.disabled = false;
