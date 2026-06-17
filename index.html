@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your AI bill is a code quality problem | Sonar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== RESET & VARIABLES ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --font-head: 'Poppins', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --bg: #F3F6FB;
+      --bg-white: #FFFFFF;
+      --bg-surface: #E8EFF7;
+      --bg-surface-2: #DDE6F3;
+      --border: #D3DCE9;
+      --border-accent: #A8B3C2;
+
+      --text: #3B3F44;
+      --text-secondary: #5F656D;
+      --text-muted: #5F656D;
+      --text-dim: #A8B3C2;
+
+      --sonar-red: #D3121D;
+      --accent: #126ED3;
+      --accent-light: #B7D3F2;
+      --accent-glow: rgba(18,110,211,0.08);
+      --green: #16a34a;
+      --green-light: #dcfce7;
+      --orange: #ea580c;
+      --orange-light: #fff7ed;
+      --blue: #126ED3;
+
+      --radius: 12px;
+      --radius-lg: 16px;
+      --content-max: 720px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      font-size: 17px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ===== SCROLL PROGRESS ===== */
+    .scroll-progress {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px;
+      background: transparent; z-index: 1001;
+    }
+    .scroll-progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--sonar-red), var(--accent));
+      will-change: width;
+    }
+
+    /* ===== NAV ===== */
+    nav {
+      position: fixed; top: 0; left: 0; width: 100%;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      z-index: 1000; padding: 0 24px;
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+    }
+    .nav-logo-img {
+      height: 28px; width: auto;
+    }
+    .nav-badge {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      background: var(--accent-light); color: var(--accent);
+      padding: 2px 8px; border-radius: 4px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    /* ===== MAIN LAYOUT ===== */
+    .container {
+      max-width: var(--content-max);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      padding: 120px 24px 64px;
+      text-align: center;
+    }
+    .hero-inner {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .hero-tag {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+      color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-family: var(--font-head); font-size: 44px; font-weight: 700;
+      line-height: 1.15; letter-spacing: -1px;
+      margin-bottom: 20px; color: var(--text);
+    }
+    .hero-sub {
+      font-size: 19px; color: var(--text-secondary); line-height: 1.7;
+      max-width: 580px; margin: 0 auto;
+    }
+
+    /* ===== SECTIONS ===== */
+    .section {
+      padding: 48px 0;
+    }
+    .section-label {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em;
+      margin-bottom: 12px;
+    }
+    .section h2 {
+      font-family: var(--font-head); font-size: 30px; font-weight: 700;
+      letter-spacing: -0.5px; margin-bottom: 20px; line-height: 1.25;
+    }
+    .section p {
+      color: var(--text-secondary); margin-bottom: 18px;
+    }
+    .section p:last-child { margin-bottom: 0; }
+
+    /* ===== FADE-IN ON SCROLL ===== */
+    .fade-in {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .fade-in.visible {
+      opacity: 1; transform: translateY(0);
+    }
+
+    /* ===== STAT CALLOUTS ===== */
+    .stat-callout {
+      text-align: center;
+      padding: 40px 0;
+    }
+    .stat-number {
+      font-family: var(--font-head); font-size: 64px; font-weight: 800;
+      line-height: 1; color: var(--text);
+      letter-spacing: -2px;
+    }
+    .stat-label {
+      font-size: 15px; color: var(--text-muted); margin-top: 8px;
+      max-width: 360px; margin-left: auto; margin-right: auto;
+    }
+    .stat-source {
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .stat-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      padding: 32px 0;
+    }
+    .stat-row .stat-callout { padding: 24px 0; }
+    .stat-row .stat-number { font-size: 40px; }
+
+    /* ===== WIDGET CARD ===== */
+    .widget-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-lg);
+      padding: 40px 36px;
+      margin: 32px 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.04);
+      transition: box-shadow 0.2s;
+    }
+    .widget-card:hover {
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.07);
+    }
+    .widget-question {
+      font-family: var(--font-head); font-size: 20px; font-weight: 600;
+      line-height: 1.4; margin-bottom: 28px; color: var(--text);
+    }
+
+    /* ===== CUSTOM SLIDER ===== */
+    .slider-container {
+      margin-bottom: 24px;
+    }
+    .slider-value-display {
+      font-family: var(--font-head); font-size: 36px; font-weight: 700;
+      color: var(--accent); text-align: center; margin-bottom: 16px;
+      transition: color 0.3s;
+    }
+    .slider-track {
+      position: relative; width: 100%; height: 48px;
+      display: flex; align-items: center;
+    }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 6px; border-radius: 3px;
+      background: var(--bg-surface-2);
+      outline: none; cursor: pointer;
+      transition: opacity 0.3s;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-white);
+      box-shadow: 0 2px 8px rgba(18,110,211,0.3);
+      cursor: grab;
+      transition: transform 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      cursor: grabbing; transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-white);
+      box-shadow: 0 2px 8px rgba(18,110,211,0.3);
+      cursor: grab;
+    }
+    .slider-labels {
+      display: flex; justify-content: space-between;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+      margin-top: 8px;
+    }
+
+    /* ===== LOCK-IN BUTTON ===== */
+    .lock-btn {
+      display: block; margin: 0 auto;
+      font-family: var(--font-body); font-size: 15px; font-weight: 600;
+      padding: 12px 32px; border-radius: 8px; border: none;
+      background: var(--accent); color: #fff;
+      cursor: pointer; transition: all 0.2s;
+      letter-spacing: 0.01em;
+    }
+    .lock-btn:hover { background: #0C5DB5; transform: translateY(-1px); }
+    .lock-btn:active { transform: translateY(0); }
+    .lock-btn:disabled {
+      opacity: 0.5; cursor: default; transform: none;
+      background: var(--accent);
+    }
+    .lock-btn:disabled:hover {
+      background: var(--accent); transform: none;
+    }
+
+    /* ===== RESET BUTTON ===== */
+    .reset-btn {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+      color: var(--text-dim); background: transparent; border: 1px solid var(--border);
+      padding: 4px 14px; border-radius: 6px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .reset-btn:hover { color: var(--text-muted); border-color: var(--border-accent); }
+
+    /* ===== REVEAL ===== */
+    .reveal-area {
+      margin-top: 28px;
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height 0.6s ease, opacity 0.5s ease 0.1s;
+    }
+    .reveal-area.shown {
+      max-height: 600px;
+      opacity: 1;
+    }
+    .reveal-feedback {
+      font-size: 15px; color: var(--text-secondary);
+      text-align: center; margin-bottom: 20px;
+    }
+    .reveal-feedback strong {
+      font-weight: 700;
+    }
+    .guess-indicator { color: var(--accent); }
+    .actual-indicator { color: var(--green); font-weight: 700; }
+
+    /* ===== RANGE BAR (for bill reveal) ===== */
+    .range-bar-container {
+      margin: 20px 0;
+    }
+    .range-bar-track {
+      position: relative;
+      height: 40px; border-radius: 8px;
+      background: var(--bg-surface);
+      overflow: visible;
+    }
+    .range-bar-fill {
+      position: absolute; height: 100%; border-radius: 8px;
+      background: linear-gradient(90deg, var(--green-light), #bbf7d0);
+      border: 1px solid rgba(22,163,74,0.2);
+      transition: left 0.8s ease, width 0.8s ease;
+    }
+    .range-bar-marker {
+      position: absolute; top: -8px;
+      width: 2px; height: 56px;
+      background: var(--sonar-red);
+      transition: left 0.8s ease;
+    }
+    .range-bar-marker-label {
+      position: absolute; top: 50%; left: 8px;
+      transform: translateY(-50%);
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      color: var(--sonar-red); white-space: nowrap;
+    }
+    .range-bar-labels {
+      display: flex; justify-content: space-between;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+      margin-top: 8px;
+    }
+    .range-bar-label-actual {
+      position: absolute; bottom: -24px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+      color: var(--green); white-space: nowrap;
+    }
+
+    /* ===== BEFORE/AFTER BAR (for FinOps, naming) ===== */
+    .comparison-bars {
+      margin: 20px 0;
+    }
+    .comparison-bar {
+      margin-bottom: 12px;
+    }
+    .comparison-bar-label {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+      color: var(--text-muted); margin-bottom: 6px;
+      display: flex; justify-content: space-between;
+    }
+    .comparison-bar-track {
+      height: 32px; border-radius: 6px;
+      background: var(--bg-surface);
+      position: relative; overflow: hidden;
+    }
+    .comparison-bar-fill {
+      height: 100%; border-radius: 6px;
+      transition: width 1s ease;
+      display: flex; align-items: center; padding-left: 12px;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: #fff;
+    }
+    .bar-before { background: var(--text-dim); }
+    .bar-after { background: var(--green); }
+    .bar-degraded { background: var(--orange); }
+    .bar-accent { background: var(--accent); }
+    .bar-guess {
+      background: var(--accent-light);
+      border: 2px dashed var(--accent);
+    }
+    .bar-guess .comparison-bar-fill-text {
+      color: var(--accent);
+    }
+
+    .reveal-citation {
+      font-family: var(--font-mono); font-size: 12px; color: var(--text-dim);
+      margin-top: 16px; text-align: center;
+    }
+    .reveal-citation a { color: var(--text-dim); text-decoration: underline; }
+
+    /* ===== NAMING QUIZ ===== */
+    .naming-display {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+    .naming-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+    }
+    .naming-box-label {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-dim); margin-bottom: 8px;
+    }
+    .naming-box code {
+      font-family: var(--font-mono); font-size: 18px; font-weight: 600;
+      color: var(--text);
+    }
+    .naming-box.good { border-color: rgba(22,163,74,0.3); }
+    .naming-box.good code { color: var(--green); }
+    .naming-box.bad { border-color: rgba(234,88,12,0.3); }
+    .naming-box.bad code { color: var(--orange); }
+    .naming-vs {
+      font-family: var(--font-head); font-size: 14px; font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    /* ===== COST TRAJECTORY CHART ===== */
+    .chart-container {
+      background: var(--bg-white);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      margin: 32px 0;
+    }
+    .chart-title {
+      font-family: var(--font-head); font-size: 18px; font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .chart-subtitle {
+      font-size: 14px; color: var(--text-muted); margin-bottom: 24px;
+    }
+    .chart-svg-container {
+      width: 100%; aspect-ratio: 2.2 / 1;
+      position: relative;
+    }
+    .chart-svg-container svg {
+      width: 100%; height: 100%;
+    }
+    .chart-controls {
+      margin-top: 20px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .chart-control-label {
+      font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .chart-control-value {
+      font-family: var(--font-mono); font-size: 14px; font-weight: 600;
+      color: var(--accent); min-width: 60px;
+    }
+    .chart-legend {
+      display: flex; gap: 24px; margin-top: 16px;
+      font-size: 13px; color: var(--text-muted);
+    }
+    .chart-legend-item {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .chart-legend-dot {
+      width: 12px; height: 3px; border-radius: 2px;
+    }
+    .chart-reference-note {
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+      margin-top: 12px;
+      padding: 8px 12px;
+      background: var(--orange-light);
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    /* ===== CASE STUDY CARD ===== */
+    .case-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin: 32px 0;
+    }
+    .case-card-header {
+      padding: 20px 28px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-head); font-size: 16px; font-weight: 600;
+    }
+    .case-card-body {
+      padding: 28px;
+    }
+    .case-card-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+    }
+    .case-card-side {
+      padding: 16px;
+      border-radius: var(--radius);
+    }
+    .case-card-side.before {
+      background: rgba(234,88,12,0.04);
+      border: 1px solid rgba(234,88,12,0.15);
+    }
+    .case-card-side.after {
+      background: rgba(22,163,74,0.04);
+      border: 1px solid rgba(22,163,74,0.15);
+    }
+    .case-side-label {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .case-side-label.before-label { color: var(--orange); }
+    .case-side-label.after-label { color: var(--green); }
+    .case-side-text {
+      font-size: 14px; color: var(--text-secondary); line-height: 1.6;
+    }
+    .case-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      margin-top: 20px;
+    }
+    .case-stat {
+      text-align: center;
+      padding: 12px;
+      background: var(--bg-surface);
+      border-radius: 8px;
+    }
+    .case-stat-num {
+      font-family: var(--font-head); font-size: 24px; font-weight: 700;
+      color: var(--green);
+    }
+    .case-stat-desc {
+      font-size: 12px; color: var(--text-muted); margin-top: 2px;
+    }
+
+    /* ===== CALLOUT ===== */
+    .callout {
+      border-left: 3px solid var(--orange);
+      background: var(--orange-light);
+      padding: 16px 20px;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      margin: 24px 0;
+      font-size: 15px; color: var(--text-secondary); line-height: 1.7;
+    }
+    .callout strong { color: var(--orange); }
+
+    /* ===== SPLIT CARD (two returns) ===== */
+    .split-card {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      margin: 32px 0;
+    }
+    .split-card-item {
+      background: var(--bg-white);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+    }
+    .split-card-icon {
+      font-size: 32px; margin-bottom: 12px;
+    }
+    .split-card-title {
+      font-family: var(--font-head); font-size: 16px; font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .split-card-desc {
+      font-size: 14px; color: var(--text-muted); line-height: 1.6;
+    }
+
+    /* ===== FURTHER READING ===== */
+    .reading-list {
+      list-style: none; padding: 0;
+    }
+    .reading-list li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .reading-list li:last-child { border-bottom: none; }
+    .reading-list a {
+      font-weight: 500;
+    }
+    .reading-list .reading-desc {
+      font-size: 14px; color: var(--text-muted); margin-top: 2px;
+    }
+
+    /* ===== CAVEAT TEXT ===== */
+    .caveat {
+      font-size: 14px; color: var(--text-muted);
+      font-style: italic; line-height: 1.7;
+      margin-top: 16px;
+    }
+
+    /* ===== SECTION DIVIDER ===== */
+    .section-divider {
+      width: 48px; height: 3px;
+      background: var(--bg-surface-2);
+      border-radius: 2px;
+      margin: 48px auto;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      max-width: var(--content-max);
+      margin: 0 auto;
+      padding: 48px 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px; color: var(--text-dim);
+    }
+    footer a { color: var(--text-dim); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 30px; }
+      .hero-sub { font-size: 16px; }
+      .section h2 { font-size: 24px; }
+      .stat-number { font-size: 48px; }
+      .stat-row { grid-template-columns: 1fr; gap: 0; }
+      .stat-row .stat-number { font-size: 36px; }
+      .widget-card { padding: 28px 20px; }
+      .widget-question { font-size: 18px; }
+      .slider-value-display { font-size: 28px; }
+      .naming-display { grid-template-columns: 1fr; }
+      .naming-vs { text-align: center; }
+      .case-card-grid { grid-template-columns: 1fr; }
+      .split-card { grid-template-columns: 1fr; }
+      .chart-controls { flex-direction: column; align-items: flex-start; }
+      input[type="range"]::-webkit-slider-thumb {
+        width: 36px; height: 36px;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 36px; height: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Scroll progress -->
+<div class="scroll-progress"><div class="scroll-progress-bar" id="scrollBar"></div></div>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">
+      <img src="sonar-logo.svg" alt="Sonar" class="nav-logo-img" />
+    </a>
+    <span class="nav-badge">Interactive</span>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">Research</div>
+    <h1>Your AI bill is a code quality problem</h1>
+    <p class="hero-sub">
+      A controlled study looked at the code side of AI agent costs and found that structural quality changes what agents cost to run.
+    </p>
+  </div>
+</header>
+
+<!-- ========== SECTION 1: The bill nobody budgeted for ========== -->
+<div class="container">
+  <section class="section fade-in" id="the-bill">
+    <div class="section-label">Part 1</div>
+    <h2>The bill nobody budgeted for</h2>
+    <p>
+      AI coding agent bills climbed fast. What individual developers spend monthly on agentic tools has surprised nearly everyone who's tracked it.
+    </p>
+  </section>
+
+  <!-- Widget 1: Guess the monthly bill -->
+  <div class="widget-card fade-in" id="widget-bill">
+    <div class="widget-question">What do you think developers typically spend per month on AI coding tools?</div>
+
+    <div class="slider-container">
+      <div class="slider-value-display" id="bill-display">$1,000</div>
+      <div class="slider-track">
+        <input type="range" id="bill-slider" min="0" max="3000" step="50" value="1000" aria-label="Monthly AI coding tool spend guess" />
+      </div>
+      <div class="slider-labels">
+        <span>$0</span>
+        <span>$3,000</span>
+      </div>
+    </div>
+
+    <button class="lock-btn" id="bill-lock" onclick="lockBill()">Lock in my guess</button>
+
+    <div class="reveal-area" id="bill-reveal">
+      <div class="reveal-feedback" id="bill-feedback"></div>
+
+      <div class="range-bar-container">
+        <div class="range-bar-track" style="position: relative; height: 48px; border-radius: 8px; background: var(--bg-surface);">
+          <div class="range-bar-fill" id="bill-range-fill" style="left: 0%; width: 0%;"></div>
+          <div class="range-bar-marker" id="bill-marker" style="left: 0%;">
+            <div class="range-bar-marker-label">$1,600 — one developer's monthly bill</div>
+          </div>
+          <div class="range-bar-label-actual" id="bill-range-label" style="left: 10%; transform: translateX(0);">$500–$2,000</div>
+        </div>
+        <div class="range-bar-labels" style="margin-top: 28px;">
+          <span>$0</span>
+          <span>$3,000</span>
+        </div>
+      </div>
+
+      <p style="font-size: 15px; color: var(--text-secondary); text-align: center; margin-top: 20px;">
+        At enterprise scale, Uber exhausted the AI tools portion of its $3.4B R&D budget in four months after rolling out Claude Code to ~5,000 engineers. Microsoft reportedly began cancelling licenses when per-engineer costs hit the same range. When GitHub Copilot switched to token-based billing, one developer projected costs jumping from $29 to $750/month.
+      </p>
+
+      <div class="reveal-citation">
+        Industry reports, 2026
+      </div>
+
+      <div style="text-align: center; margin-top: 12px;">
+        <button class="reset-btn" onclick="resetWidget('bill')">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1000x callout -->
+  <div class="stat-callout fade-in">
+    <div class="stat-number">1,000&times;</div>
+    <div class="stat-label">Agentic coding tasks consume roughly 1,000 times the tokens of single-turn chat</div>
+    <div class="stat-source">Bai et al. (2026), Stanford Digital Economy Lab</div>
+  </div>
+
+  <section class="section fade-in">
+    <p>
+      Agents read files, plan edits, execute changes, verify results, and re-send the full conversation history every turn. Because each turn carries everything before it, costs compound with session length. A 400-line method with branching control flow can't be navigated by name, so the agent reads the whole thing. Cryptic identifiers force the same exhaustive search. These are familiar structural problems, but nobody had tested whether they also show up on the AI bill.
+    </p>
+  </section>
+
+  <!-- Widget 2: Guess the FinOps shift -->
+  <div class="widget-card fade-in" id="widget-finops">
+    <div class="widget-question">What percentage of FinOps teams actively manage AI spend today?</div>
+
+    <div class="slider-container">
+      <div class="slider-value-display" id="finops-display">50%</div>
+      <div class="slider-track">
+        <input type="range" id="finops-slider" min="0" max="100" step="1" value="50" aria-label="FinOps AI spend management percentage guess" />
+      </div>
+      <div class="slider-labels">
+        <span>0%</span>
+        <span>100%</span>
+      </div>
+    </div>
+
+    <button class="lock-btn" id="finops-lock" onclick="lockFinops()">Lock in my guess</button>
+
+    <div class="reveal-area" id="finops-reveal">
+      <div class="reveal-feedback" id="finops-feedback"></div>
+
+      <div class="comparison-bars">
+        <div class="comparison-bar">
+          <div class="comparison-bar-label">
+            <span>Two years ago</span>
+            <span id="finops-before-pct">31%</span>
+          </div>
+          <div class="comparison-bar-track">
+            <div class="comparison-bar-fill bar-before" id="finops-before-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+        <div class="comparison-bar">
+          <div class="comparison-bar-label">
+            <span>Today</span>
+            <span id="finops-after-pct">98%</span>
+          </div>
+          <div class="comparison-bar-track">
+            <div class="comparison-bar-fill bar-after" id="finops-after-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <p style="font-size: 15px; color: var(--text-secondary); text-align: center; margin-top: 12px;">
+        AI moved "from emerging concern to everyday FinOps scope in just two years."
+      </p>
+      <div class="reveal-citation">
+        <a href="https://www.finops.org/" target="_blank">FinOps Foundation, 2026</a>
+      </div>
+
+      <div style="text-align: center; margin-top: 12px;">
+        <button class="reset-btn" onclick="resetWidget('finops')">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- ========== SECTION 2: Cleaner code, smaller footprint ========== -->
+  <section class="section fade-in" id="cleaner-code">
+    <div class="section-label">Part 2</div>
+    <h2>Cleaner code, smaller footprint</h2>
+    <p>
+      To isolate the variable, <a href="https://www.sonarsource.com/blog/a-cleaner-codebase-results-in-less-token-usage" target="_blank">Sonar's study</a> built six matched pairs of repositories. Each pair ships the same application and passes the same test suite. The only difference is internal: how the code is factored, named, and nested. Across the six pairs, researchers ran 660 trials on Claude Code with Claude Sonnet 4.6.
+    </p>
+    <p>
+      Agents working on cleaner code used fewer tokens, and whether they finished the task didn't change.
+    </p>
+  </section>
+
+  <!-- Token savings stat row -->
+  <div class="stat-row fade-in">
+    <div class="stat-callout">
+      <div class="stat-number" style="color: var(--green);">7.1%</div>
+      <div class="stat-label">fewer input tokens</div>
+    </div>
+    <div class="stat-callout">
+      <div class="stat-number" style="color: var(--green);">8.5%</div>
+      <div class="stat-label">fewer output tokens</div>
+    </div>
+    <div class="stat-callout">
+      <div class="stat-number" style="color: var(--green);">11.1%</div>
+      <div class="stat-label">less reasoning effort</div>
+    </div>
+  </div>
+
+  <section class="section fade-in">
+    <p>
+      Agents on the cleaner side also re-read files they had already edited roughly 34% less often, and that pattern held across every repository pair. On clean code, agents committed to an edit and moved on. On messy code, they looped back to re-read what they had already touched.
+    </p>
+  </section>
+
+  <!-- 34% callout -->
+  <div class="stat-callout fade-in">
+    <div class="stat-number">34%</div>
+    <div class="stat-label">less file revisitation on cleaner code</div>
+  </div>
+
+  <!-- commons-bcel case study card -->
+  <div class="case-card fade-in">
+    <div class="case-card-header">commons-bcel: dispatch refactoring</div>
+    <div class="case-card-body">
+      <div class="case-card-grid">
+        <div class="case-card-side before">
+          <div class="case-side-label before-label">Before</div>
+          <div class="case-side-text">
+            Opcode dispatch inside two parallel methods, each a several-hundred-line switch over JVM opcodes
+          </div>
+        </div>
+        <div class="case-card-side after">
+          <div class="case-side-label after-label">After</div>
+          <div class="case-side-text">
+            Thin dispatchers of ~20 lines each, delegating to ~10 named helpers. Agents could grep for <code style="background:rgba(22,163,74,0.1);color:var(--green);border:none;">handleOpcodePush()</code> instead of scanning the full switch.
+          </div>
+        </div>
+      </div>
+      <div class="case-stats">
+        <div class="case-stat">
+          <div class="case-stat-num">35%</div>
+          <div class="case-stat-desc">fewer input tokens</div>
+        </div>
+        <div class="case-stat">
+          <div class="case-stat-num">25%</div>
+          <div class="case-stat-desc">fewer files opened</div>
+        </div>
+        <div class="case-stat">
+          <div class="case-stat-num">32%</div>
+          <div class="case-stat-desc">fewer conversation turns</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Genie counterexample callout -->
+  <div class="callout fade-in">
+    <strong>Not every cleanup helped.</strong> On one task, the pipeline extracted helpers around focal logic but left the original in place, spreading work across more methods without improving findability. The agents paid for the added surface area with 8% more input tokens.
+  </div>
+
+  <!-- Multi-module stat -->
+  <section class="section fade-in">
+    <p>
+      Multi-module tasks carried the strongest signal. Where work required changes across two or more module boundaries, agents on the clean side used 10.7% fewer input tokens and revisited files 50.8% less often.
+    </p>
+  </section>
+
+  <div class="stat-callout fade-in">
+    <div class="stat-number">50.8%</div>
+    <div class="stat-label">less revisitation on multi-module tasks with clean seams</div>
+  </div>
+
+  <section class="section fade-in">
+    <p>
+      A comment-volume ablation tested the obvious alternative explanation. After equalizing comments between clean and messy variants, the clean side's advantage either held or grew. The structural quality, not the documentation, drove the difference.
+    </p>
+    <p class="caveat">
+      The study is Sonar's own, conducted on one model in one harness, across six repository pairs. Per-task variance was wide, with individual deltas ranging from &minus;47% to +44% on input tokens. The directional finding holds across the dataset, but specific percentages will shift with further research.
+    </p>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ========== SECTION 3: Where the savings come from ========== -->
+  <section class="section fade-in" id="savings-source">
+    <div class="section-label">Part 3</div>
+    <h2>Where the savings come from</h2>
+    <p>
+      SonarQube's cognitive complexity metric measures exactly what made those commons-bcel dispatchers expensive: control-flow density that forces any reader to parse the whole method rather than targeting a named entry point.
+    </p>
+    <p>
+      Naming works the same way. Predictable names let agents do targeted lookups instead of scanning every file. How much does naming actually matter for AI comprehension?
+    </p>
+  </section>
+
+  <!-- Widget 3: Naming quiz -->
+  <div class="widget-card fade-in" id="widget-naming">
+    <div class="widget-question">How many percentage points does uninformative naming hurt AI accuracy?</div>
+
+    <div class="naming-display">
+      <div class="naming-box good">
+        <div class="naming-box-label">Informative</div>
+        <code>normalize_query</code>
+      </div>
+      <div class="naming-vs">vs.</div>
+      <div class="naming-box bad">
+        <div class="naming-box-label">Uninformative</div>
+        <code>_xfm_q2</code>
+      </div>
+    </div>
+
+    <div class="slider-container">
+      <div class="slider-value-display" id="naming-display">15 pp</div>
+      <div class="slider-track">
+        <input type="range" id="naming-slider" min="0" max="50" step="1" value="15" aria-label="Naming accuracy drop guess in percentage points" />
+      </div>
+      <div class="slider-labels">
+        <span>0 pp</span>
+        <span>50 pp</span>
+      </div>
+    </div>
+
+    <button class="lock-btn" id="naming-lock" onclick="lockNaming()">Lock in my guess</button>
+
+    <div class="reveal-area" id="naming-reveal">
+      <div class="reveal-feedback" id="naming-feedback"></div>
+
+      <div class="comparison-bars">
+        <div class="comparison-bar">
+          <div class="comparison-bar-label">
+            <span>With informative names</span>
+            <span>87.3% accuracy</span>
+          </div>
+          <div class="comparison-bar-track">
+            <div class="comparison-bar-fill bar-after" id="naming-good-bar" style="width: 0%;">87.3%</div>
+          </div>
+        </div>
+        <div class="comparison-bar">
+          <div class="comparison-bar-label">
+            <span>With uninformative names</span>
+            <span>58.7% accuracy</span>
+          </div>
+          <div class="comparison-bar-track">
+            <div class="comparison-bar-fill bar-degraded" id="naming-bad-bar" style="width: 0%;">58.7%</div>
+          </div>
+        </div>
+      </div>
+
+      <p style="font-size: 15px; color: var(--text-secondary); text-align: center; margin-top: 12px;">
+        Nearly 30 percentage points of accuracy lost, from names alone.
+      </p>
+      <div class="reveal-citation">
+        <a href="https://arxiv.org/abs/2510.03178" target="_blank">Le et al. (2025)</a> — GPT-4o summarization accuracy with identifier renames
+      </div>
+
+      <div style="text-align: center; margin-top: 12px;">
+        <button class="reset-btn" onclick="resetWidget('naming')">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="section fade-in">
+    <p>
+      Clean module boundaries explain why the multi-module track carried the strongest signal. When interfaces are clear and dependencies don't circle back on themselves, agents can cross a boundary and keep going rather than looping back to verify. And when refactoring time is limited, the comment-volume ablation suggests spending it on structure rather than documentation.
+    </p>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ========== SECTION 4: The compounding question ========== -->
+  <section class="section fade-in" id="compounding">
+    <div class="section-label">Part 4</div>
+    <h2>The compounding question</h2>
+    <p>
+      Seven percent per task is modest on its own. But agents run hundreds or thousands of times on the same codebase. Whether those savings accumulate is the question that matters.
+    </p>
+    <p>
+      SlopCodeBench (Orlanski et al., 2026) tracked what happens when agents extend their own prior work: agent-generated code drifted toward more verbose, less structured output, ending 2.3 times more verbose than human-maintained baselines, with structural erosion rising in 77% of trajectories.
+    </p>
+    <p>
+      Neither study makes the combined claim. But the logic is straightforward: if messier code costs more for agents to work on, and agents tend to make code messier over successive iterations, then the cost trajectory for unverified agent work bends upward.
+    </p>
+  </section>
+
+  <!-- Widget 4: Cost trajectory chart -->
+  <div class="chart-container fade-in" id="widget-trajectory">
+    <div class="chart-title">Cost trajectory: maintained vs. drifting code</div>
+    <div class="chart-subtitle">Drag the slider to see how structural drift compounds agent costs over successive iterations (illustrative model).</div>
+
+    <div class="chart-svg-container">
+      <svg id="trajectory-svg" viewBox="0 0 640 280" preserveAspectRatio="xMidYMid meet">
+        <!-- Grid lines -->
+        <line x1="60" y1="20" x2="60" y2="240" stroke="#DDE6F3" stroke-width="1" />
+        <line x1="60" y1="240" x2="620" y2="240" stroke="#DDE6F3" stroke-width="1" />
+        <!-- Horizontal grid -->
+        <line x1="60" y1="185" x2="620" y2="185" stroke="#E8EFF7" stroke-width="1" />
+        <line x1="60" y1="130" x2="620" y2="130" stroke="#E8EFF7" stroke-width="1" />
+        <line x1="60" y1="75" x2="620" y2="75" stroke="#E8EFF7" stroke-width="1" />
+        <line x1="60" y1="20" x2="620" y2="20" stroke="#E8EFF7" stroke-width="1" />
+
+        <!-- Y axis labels -->
+        <text x="52" y="244" text-anchor="end" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">1.0x</text>
+        <text x="52" y="189" text-anchor="end" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">1.5x</text>
+        <text x="52" y="134" text-anchor="end" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">2.0x</text>
+        <text x="52" y="79" text-anchor="end" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">2.5x</text>
+        <text x="52" y="24" text-anchor="end" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">3.0x</text>
+
+        <!-- X axis labels -->
+        <text x="60" y="258" text-anchor="middle" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">M1</text>
+        <text x="154" y="258" text-anchor="middle" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">M3</text>
+        <text x="247" y="258" text-anchor="middle" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">M5</text>
+        <text x="340" y="258" text-anchor="middle" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">M7</text>
+        <text x="433" y="258" text-anchor="middle" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">M9</text>
+        <text x="527" y="258" text-anchor="middle" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10">M11</text>
+
+        <!-- Y axis title -->
+        <text x="14" y="130" text-anchor="middle" fill="#A8B3C2" font-family="JetBrains Mono" font-size="10" transform="rotate(-90 14 130)">Relative cost per task</text>
+
+        <!-- Baseline (maintained code) - always flat -->
+        <line x1="60" y1="240" x2="620" y2="240" stroke="#16a34a" stroke-width="2.5" stroke-dasharray="6 4" />
+
+        <!-- Drift curve (dynamic) -->
+        <path id="drift-curve" d="" stroke="#126ED3" stroke-width="3" fill="none" stroke-linecap="round" />
+
+        <!-- Area under drift curve -->
+        <path id="drift-area" d="" fill="rgba(18,110,211,0.06)" />
+      </svg>
+    </div>
+
+    <div class="chart-controls">
+      <span class="chart-control-label">Structural drift per iteration:</span>
+      <input type="range" id="drift-slider" min="0" max="10" step="0.5" value="3" style="flex: 1;" aria-label="Structural drift rate per iteration" />
+      <span class="chart-control-value" id="drift-value">3%</span>
+    </div>
+
+    <div class="chart-legend">
+      <div class="chart-legend-item">
+        <div class="chart-legend-dot" style="background: #16a34a;"></div>
+        <span>Maintained (quality gates enforced)</span>
+      </div>
+      <div class="chart-legend-item">
+        <div class="chart-legend-dot" style="background: #126ED3;"></div>
+        <span>Unverified agent output</span>
+      </div>
+    </div>
+
+    <div class="chart-reference-note" id="drift-note">
+      SlopCodeBench found 2.3x verbosity after repeated agent iterations — roughly equivalent to ~7% drift on this model.
+    </div>
+  </div>
+
+  <p class="caveat fade-in" style="padding: 0 0 24px;">
+    Neither study makes the combined claim. Connecting them is inference, and should be read as such. The researchers call this the study's most important open question and identify long-horizon benchmarks as the next step. For teams making decisions now, the per-task evidence is enough to act on.
+  </p>
+
+  <div class="section-divider"></div>
+
+  <!-- ========== SECTION 5: Same investment, two returns ========== -->
+  <section class="section fade-in" id="two-returns">
+    <div class="section-label">Part 5</div>
+    <h2>Same investment, two returns</h2>
+    <p>
+      Code quality has always paid for itself through developer productivity: fewer bugs in production, faster onboarding, less time fighting tangled logic.
+    </p>
+    <p>
+      What's new is that the same structural work now also reduces AI infrastructure costs. Not the biggest lever on your AI bill (model choice and prompt caching matter more in absolute terms), but the only one that requires no changes to your tooling and no new infrastructure.
+    </p>
+  </section>
+
+  <div class="split-card fade-in">
+    <div class="split-card-item">
+      <div class="split-card-icon" aria-hidden="true">&#9889;</div>
+      <div class="split-card-title">Developer productivity</div>
+      <div class="split-card-desc">Fewer bugs, faster onboarding, less time fighting tangled logic</div>
+    </div>
+    <div class="split-card-item">
+      <div class="split-card-icon" aria-hidden="true">&#128181;</div>
+      <div class="split-card-title">AI cost reduction</div>
+      <div class="split-card-desc">Fewer tokens, less revisitation, lower per-task cost for every agent run</div>
+    </div>
+  </div>
+
+  <!-- Further reading -->
+  <section class="section fade-in" id="further-reading">
+    <h2>Further reading</h2>
+    <ul class="reading-list">
+      <li>
+        <a href="https://arxiv.org/abs/2605.20049" target="_blank">Does Code Cleanliness Affect Coding Agents?</a>
+        <div class="reading-desc">The full Sonar research paper</div>
+      </li>
+      <li>
+        <a href="https://www.sonarsource.com/blog/a-cleaner-codebase-results-in-less-token-usage" target="_blank">A cleaner codebase results in less token usage</a>
+        <div class="reading-desc">Sonar's blog post on the key findings</div>
+      </li>
+      <li>
+        <a href="https://arxiv.org/abs/2603.24755" target="_blank">SlopCodeBench</a>
+        <div class="reading-desc">The benchmark on agent code quality degradation over time</div>
+      </li>
+    </ul>
+  </section>
+
+</div>
+
+<!-- Footer -->
+<footer>
+  <p>&copy; 2026 SonarSource SA &middot; <a href="https://www.sonarsource.com" target="_blank">sonarsource.com</a></p>
+</footer>
+
+<!-- ========== SCRIPTS ========== -->
+<script>
+// ===== SCROLL PROGRESS =====
+let scrollTicking = false;
+const scrollBar = document.getElementById('scrollBar');
+
+window.addEventListener('scroll', () => {
+  if (!scrollTicking) {
+    requestAnimationFrame(() => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0) {
+        scrollBar.style.width = ((window.scrollY / docHeight) * 100) + '%';
+      }
+      scrollTicking = false;
+    });
+    scrollTicking = true;
+  }
+}, { passive: true });
+
+// ===== FADE-IN ON SCROLL =====
+const fadeObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.fade-in').forEach(el => fadeObserver.observe(el));
+
+// ===== SLIDER VALUE UPDATES =====
+const billSlider = document.getElementById('bill-slider');
+const billDisplay = document.getElementById('bill-display');
+billSlider.addEventListener('input', () => {
+  billDisplay.textContent = '$' + Number(billSlider.value).toLocaleString();
+});
+
+const finopsSlider = document.getElementById('finops-slider');
+const finopsDisplay = document.getElementById('finops-display');
+finopsSlider.addEventListener('input', () => {
+  finopsDisplay.textContent = finopsSlider.value + '%';
+});
+
+const namingSlider = document.getElementById('naming-slider');
+const namingDisplay = document.getElementById('naming-display');
+namingSlider.addEventListener('input', () => {
+  namingDisplay.textContent = namingSlider.value + ' pp';
+});
+
+// ===== ANIMATED COUNT-UP =====
+function animateValue(element, start, end, suffix, duration) {
+  const startTime = performance.now();
+  function update(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(start + (end - start) * eased);
+    element.textContent = (suffix === '$') ? '$' + current.toLocaleString() : current + suffix;
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+// ===== WIDGET 1: BILL =====
+function lockBill() {
+  const guess = Number(billSlider.value);
+  const btn = document.getElementById('bill-lock');
+  const reveal = document.getElementById('bill-reveal');
+  const feedback = document.getElementById('bill-feedback');
+
+  btn.disabled = true;
+  btn.textContent = 'Locked';
+  billSlider.disabled = true;
+  billDisplay.style.color = 'var(--text-dim)';
+
+  if (guess < 500) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. The typical range is <strong class="actual-indicator">$500–$2,000/month</strong>. One developer reported a $1,600 monthly Claude Code bill; outliers have burned through several thousand in days.';
+  } else if (guess >= 500 && guess <= 2000) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. That\'s right in the <strong class="actual-indicator">$500–$2,000/month</strong> range most developers report. Outliers burn through several thousand in days.';
+  } else {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">$' + guess.toLocaleString() + '</strong>. The typical range is <strong class="actual-indicator">$500–$2,000/month</strong>, though outliers do burn through several thousand in days.';
+  }
+
+  // Animate the range bar
+  setTimeout(() => {
+    reveal.classList.add('shown');
+    setTimeout(() => {
+      const fill = document.getElementById('bill-range-fill');
+      const marker = document.getElementById('bill-marker');
+      const label = document.getElementById('bill-range-label');
+      fill.style.left = '17%';
+      fill.style.width = '50%';
+      marker.style.left = '53%';
+      label.style.left = '33%';
+    }, 100);
+  }, 200);
+}
+
+// ===== WIDGET 2: FINOPS =====
+function lockFinops() {
+  const guess = Number(finopsSlider.value);
+  const btn = document.getElementById('finops-lock');
+  const reveal = document.getElementById('finops-reveal');
+  const feedback = document.getElementById('finops-feedback');
+
+  btn.disabled = true;
+  btn.textContent = 'Locked';
+  finopsSlider.disabled = true;
+
+  animateValue(finopsDisplay, guess, 98, '%', 800);
+
+  const diff = 98 - guess;
+  if (diff > 20) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">' + guess + '%</strong>. The actual figure is <strong class="actual-indicator">98%</strong> — nearly universal.';
+  } else if (diff > 0) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">' + guess + '%</strong>. Close — the actual figure is <strong class="actual-indicator">98%</strong>.';
+  } else {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">' + guess + '%</strong>. The actual figure is <strong class="actual-indicator">98%</strong>.';
+  }
+
+  setTimeout(() => {
+    reveal.classList.add('shown');
+    setTimeout(() => {
+      document.getElementById('finops-before-bar').style.width = '31%';
+      document.getElementById('finops-after-bar').style.width = '98%';
+    }, 100);
+  }, 200);
+}
+
+// ===== WIDGET 3: NAMING =====
+function lockNaming() {
+  const guess = Number(namingSlider.value);
+  const btn = document.getElementById('naming-lock');
+  const reveal = document.getElementById('naming-reveal');
+  const feedback = document.getElementById('naming-feedback');
+
+  btn.disabled = true;
+  btn.textContent = 'Locked';
+  namingSlider.disabled = true;
+
+  const actual = 29; // 87.3 - 58.7 = 28.6, rounded
+  animateValue(namingDisplay, guess, actual, ' pp', 800);
+
+  const diff = Math.abs(guess - actual);
+  if (diff <= 5) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">' + guess + ' pp</strong>. Spot on — the actual drop is <strong class="actual-indicator">~29 percentage points</strong>.';
+  } else if (guess < actual) {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">' + guess + ' pp</strong>. The actual drop is <strong class="actual-indicator">~29 percentage points</strong> — worse than you expected.';
+  } else {
+    feedback.innerHTML = 'You guessed <strong class="guess-indicator">' + guess + ' pp</strong>. The actual drop is <strong class="actual-indicator">~29 percentage points</strong>.';
+  }
+
+  setTimeout(() => {
+    reveal.classList.add('shown');
+    setTimeout(() => {
+      document.getElementById('naming-good-bar').style.width = '87.3%';
+      document.getElementById('naming-bad-bar').style.width = '58.7%';
+    }, 100);
+  }, 200);
+}
+
+// ===== WIDGET 4: COST TRAJECTORY CHART =====
+const driftSlider = document.getElementById('drift-slider');
+const driftValue = document.getElementById('drift-value');
+const driftCurve = document.getElementById('drift-curve');
+const driftArea = document.getElementById('drift-area');
+const driftNote = document.getElementById('drift-note');
+
+function updateTrajectory() {
+  const driftPct = Number(driftSlider.value);
+  driftValue.textContent = driftPct + '%';
+
+  const chartLeft = 60;
+  const chartRight = 620;
+  const chartTop = 20;
+  const chartBottom = 240;
+  const chartWidth = chartRight - chartLeft;
+  const chartHeight = chartBottom - chartTop;
+  const months = 12;
+  const maxY = 3.0; // max relative cost shown
+  const minY = 1.0;
+  const yRange = maxY - minY;
+
+  const drift = driftPct / 100;
+  const points = [];
+
+  for (let m = 0; m <= months; m++) {
+    const x = chartLeft + (m / months) * chartWidth;
+    const cost = Math.pow(1 + drift, m);
+    const clampedCost = Math.min(cost, maxY);
+    const y = chartBottom - ((clampedCost - minY) / yRange) * chartHeight;
+    points.push({ x, y: Math.max(y, chartTop) });
+  }
+
+  // Build smooth curve path
+  let d = 'M ' + points[0].x + ' ' + points[0].y;
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    const cpx = (prev.x + curr.x) / 2;
+    d += ' C ' + cpx + ' ' + prev.y + ' ' + cpx + ' ' + curr.y + ' ' + curr.x + ' ' + curr.y;
+  }
+  driftCurve.setAttribute('d', d);
+
+  // Build area path
+  let areaD = d + ' L ' + points[points.length - 1].x + ' ' + chartBottom + ' L ' + points[0].x + ' ' + chartBottom + ' Z';
+  driftArea.setAttribute('d', areaD);
+
+  // Update reference note
+  if (driftPct >= 6.5 && driftPct <= 7.5) {
+    driftNote.style.background = 'rgba(18,110,211,0.08)';
+    driftNote.style.borderLeft = '3px solid var(--accent)';
+    driftNote.textContent = 'You\'re at the SlopCodeBench reference point: 2.3x verbosity corresponds to roughly this drift rate.';
+  } else {
+    driftNote.style.background = 'var(--orange-light)';
+    driftNote.style.borderLeft = 'none';
+    driftNote.textContent = 'SlopCodeBench found 2.3x verbosity after repeated agent iterations — roughly equivalent to ~7% drift on this model.';
+  }
+}
+
+driftSlider.addEventListener('input', updateTrajectory);
+updateTrajectory();
+
+// ===== RESET WIDGETS =====
+function resetWidget(name) {
+  if (name === 'bill') {
+    billSlider.disabled = false;
+    billSlider.value = 1000;
+    billDisplay.textContent = '$1,000';
+    billDisplay.style.color = 'var(--accent)';
+    document.getElementById('bill-lock').disabled = false;
+    document.getElementById('bill-lock').textContent = 'Lock in my guess';
+    const reveal = document.getElementById('bill-reveal');
+    reveal.classList.remove('shown');
+    document.getElementById('bill-range-fill').style.left = '0%';
+    document.getElementById('bill-range-fill').style.width = '0%';
+    document.getElementById('bill-marker').style.left = '0%';
+    document.getElementById('bill-range-label').style.left = '10%';
+  }
+  if (name === 'finops') {
+    finopsSlider.disabled = false;
+    finopsSlider.value = 50;
+    finopsDisplay.textContent = '50%';
+    document.getElementById('finops-lock').disabled = false;
+    document.getElementById('finops-lock').textContent = 'Lock in my guess';
+    const reveal = document.getElementById('finops-reveal');
+    reveal.classList.remove('shown');
+    document.getElementById('finops-before-bar').style.width = '0%';
+    document.getElementById('finops-after-bar').style.width = '0%';
+  }
+  if (name === 'naming') {
+    namingSlider.disabled = false;
+    namingSlider.value = 15;
+    namingDisplay.textContent = '15 pp';
+    document.getElementById('naming-lock').disabled = false;
+    document.getElementById('naming-lock').textContent = 'Lock in my guess';
+    const reveal = document.getElementById('naming-reveal');
+    reveal.classList.remove('shown');
+    document.getElementById('naming-good-bar').style.width = '0%';
+    document.getElementById('naming-bad-bar').style.width = '0%';
+  }
+}
+</script>
+
+</body>
+</html>
